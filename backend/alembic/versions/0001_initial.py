@@ -3,8 +3,11 @@ from alembic import op
 revision = "0001"
 down_revision = None
 
+
 def upgrade():
-    op.execute("CREATE TABLE owners (id UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), expires_at TIMESTAMPTZ NOT NULL)")
+    op.execute(
+        "CREATE TABLE owners (id UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), expires_at TIMESTAMPTZ NOT NULL)"
+    )
     op.execute("CREATE INDEX ix_owners_expires_at ON owners(expires_at)")
     op.execute("""CREATE TABLE transcriptions (
         id UUID PRIMARY KEY, owner_id UUID NOT NULL REFERENCES owners ON DELETE CASCADE,
@@ -19,6 +22,7 @@ def upgrade():
         sequence INTEGER NOT NULL CHECK(sequence > 0), text TEXT NOT NULL,
         start_ms INTEGER NOT NULL CHECK(start_ms >= 0), end_ms INTEGER NOT NULL CHECK(end_ms >= start_ms),
         UNIQUE(transcription_id, sequence))""")
+
 
 def downgrade():
     for table in ("transcript_segments", "transcriptions", "owners"):

@@ -6,9 +6,15 @@ from sqlalchemy import delete, func, update
 from app.db import Owner, Transcript, engine, sessions
 from app.providers.whisper import Whisper
 
+
 async def maintain(app):
     async with sessions.begin() as db:
-        await db.execute(update(Transcript).where(Transcript.status=="recording").values(status="interrupted"))
+        await db.execute(
+            update(Transcript)
+            .where(Transcript.status == "recording")
+            .values(status="interrupted")
+        )
+
     async def model():
         while not app.state.model_ready:
             try:
@@ -17,12 +23,15 @@ async def maintain(app):
             except Exception:
                 logging.error("model_initialization_failed")
                 await asyncio.sleep(60)
+
     task = asyncio.create_task(model())
     try:
         while True:
             try:
                 async with sessions.begin() as db:
-                    await db.execute(delete(Owner).where(Owner.expires_at <= func.now()))
+                    await db.execute(
+                        delete(Owner).where(Owner.expires_at <= func.now())
+                    )
             except Exception:
                 logging.error("retention_cleanup_failed")
             await asyncio.sleep(3600)
@@ -31,9 +40,10 @@ async def maintain(app):
         with suppress(asyncio.CancelledError):
             await task
 
+
 @asynccontextmanager
 async def lifespan(app):
-    if os.getenv("STT_PROVIDER","faster-whisper") != "faster-whisper":
+    if os.getenv("STT_PROVIDER", "faster-whisper") != "faster-whisper":
         raise RuntimeError("Unsupported provider")
     app.state.provider = Whisper()
     app.state.model_ready = False

@@ -1,9 +1,11 @@
 import numpy as np
 from app.providers.whisper import Provider, Word
 
+
 def validate_frame(data: bytes):
     if not data or len(data) % 2 or len(data) > 8192:
         raise ValueError("Invalid PCM frame")
+
 
 class Window:
     def __init__(self):
@@ -33,19 +35,35 @@ class Window:
                 cut = max(0, cut - 3200)
         else:
             for old, new in zip(self.previous, words):
-                if old.text.casefold() != new.text.casefold() or new.end > len(audio) - 12800:
+                if (
+                    old.text.casefold() != new.text.casefold()
+                    or new.end > len(audio) - 12800
+                ):
                     break
                 count += 1
                 cut = new.end
             if len(audio) >= 96000 and not cut:
                 count = sum(w.end <= len(audio) - 12800 for w in words)
-                cut = words[count-1].end if count else (0 if words else len(audio)-12800)
+                cut = (
+                    words[count - 1].end
+                    if count
+                    else (0 if words else len(audio) - 12800)
+                )
         events = []
         if count:
-            events.append(dict(type="final", text=" ".join(w.text for w in words[:count]), start_ms=self.offset // 16, end_ms=(self.offset + words[count-1].end) // 16))
-        del self.pcm[:cut * 2]
+            events.append(
+                dict(
+                    type="final",
+                    text=" ".join(w.text for w in words[:count]),
+                    start_ms=self.offset // 16,
+                    end_ms=(self.offset + words[count - 1].end) // 16,
+                )
+            )
+        del self.pcm[: cut * 2]
         self.offset += cut
-        self.previous = [Word(w.text, w.end-cut) for w in words[count:]]
+        self.previous = [Word(w.text, w.end - cut) for w in words[count:]]
         if self.previous:
-            events.append(dict(type="partial", text=" ".join(w.text for w in self.previous)))
+            events.append(
+                dict(type="partial", text=" ".join(w.text for w in self.previous))
+            )
         return events

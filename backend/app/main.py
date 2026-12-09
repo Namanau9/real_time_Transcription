@@ -11,9 +11,11 @@ app = FastAPI(title="VoxStream AI", lifespan=lifespan)
 app.include_router(history)
 app.include_router(stream)
 
+
 @app.get("/api/v1/health/live")
 async def live():
     return {"status": "live"}
+
 
 @app.get("/api/v1/health/ready")
 async def ready():
@@ -26,5 +28,7 @@ async def ready():
         return JSONResponse({"status": "starting"}, status_code=503)
     return {"status": "ready"}
 
+
 from app.http import install
+
 install(app)

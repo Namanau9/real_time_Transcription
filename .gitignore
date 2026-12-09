@@ -9,3 +9,5 @@ dist/
 *.wav
 *.pcm
 *.sql.gz
+test-results/
+playwright-report/

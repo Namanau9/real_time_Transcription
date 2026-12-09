@@ -1,0 +1,51 @@
+name: Verify VoxStream
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm test && npm run build && npm audit --omit=dev
+        working-directory: frontend
+      - name: Generate ephemeral test configuration
+        run: |
+          cp .env.example .env
+          runtime=$(openssl rand -hex 24)
+          sed -i "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/;s/^RUNTIME_PASSWORD=$/RUNTIME_PASSWORD=$runtime/;s/REPLACE_WITH_RUNTIME_PASSWORD/$runtime/;s/^SESSION_SECRET=$/SESSION_SECRET=$(openssl rand -hex 32)/" .env
+      - run: docker compose up --build -d --wait --wait-timeout 600
+      - run: docker compose exec -T api python -m pytest -q
+      - name: Exercise the browser through the production frontend
+        working-directory: frontend
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng ffmpeg
+          espeak-ng -v en-us -w /tmp/source.wav "The engineering team will review the database migration after lunch."
+          ffmpeg -loglevel error -i /tmp/source.wav -ar 48000 /tmp/browser.wav
+          npx playwright install --with-deps chromium
+          TEST_AUDIO=/tmp/browser.wav npx playwright test
+      - if: always()
+        run: docker compose down -v
+  supply-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
