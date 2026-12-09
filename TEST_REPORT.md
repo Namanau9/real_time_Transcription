@@ -7,7 +7,7 @@ Windows, Intel Core i3-1315U, Python 3.11.0, Node 24.19.0. A dedicated loopback 
 | Check | Observed result |
 |---|---|
 | pytest with real PostgreSQL | 9 passed. Added duplicate segment write and expiry cascade checks. PCM shape and buffer ceiling, prefix commitment, restricted CRUD/export, CSRF, version conflict, bad origin, request size, rate limiting, model readiness, recording lifecycle and over-capacity rejection |
-| Vitest | 1 passed. Permission denial transitions to Interrupted and closes audio context |
+| Vitest | 2 passed. Worklet downmix, clipping, PCM framing and residual flush were verified. Permission denial transitions to Interrupted and closes audio context |
 | TypeScript + Vite build | Passed |
 | Browser E2E | 1 passed in 42.2 s using local Chrome, Playwright 1.65.2 and a synthetic mixed-language microphone WAV. Visible provisional text, stop, save, reload, edit and delete |
 | Browser timing | First visible partial 10.706 s after recording control became active. Stop to saved 27.163 s. Single observation, loopback |
@@ -41,3 +41,11 @@ Production HTTPS/WSS, target-host CPU/GPU performance, long-running load, authen
 
 
 The first hosted application job passed Compose startup, PostgreSQL 16 migration, backend tests and Chromium E2E through Nginx. The separate supply-chain job failed during setup due to an unavailable action tag. The workflow now uses resolved commit IDs. Local pip-audit of the updated pinned dependencies reported no known vulnerabilities.
+
+## Release verification follow-up
+
+- The next local Playwright run passed in 30.2 s. It observed provisional text at 7.977 s and the save acknowledgement 17.904 s after stop. The browser used the same CPU model, loopback connection and synthetic mixed-language fixture.
+- A separate owner completed eight sequential create/read/update/delete cycles through the loopback frontend proxy. Across the 32 HTTP requests, median latency was 15.29 ms and nearest-rank p95 was 26.32 ms.
+- The default model cache blobs occupied 463.69 MiB on disk. This host has Intel UHD graphics. CUDA performance remains unmeasured.
+- The idle studio had zero horizontal overflow at a 390 px viewport. The README screenshot was captured from an actual empty session at 1280 px.
+- [Hosted run 48257922364](https://github.com/Namanau9/real_time_Transcription/actions/runs/48257922364) passed source and secret scanning, Compose startup, backend tests, browser E2E and the API/PostgreSQL restart persistence check. Its backend image scan reported 54 high-severity OS findings and 2 high-severity packaging-tool findings. That image was held from public deployment.

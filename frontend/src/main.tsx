@@ -120,7 +120,10 @@ function App() {
     recorder.current = new Recorder({
       state: (s) => {
         setState(s);
-        if (s === "Saved") setRefresh((n) => n + 1);
+        if (s === "Saved") {
+          setPartial("");
+          setRefresh((n) => n + 1);
+        }
       },
       words: (s, f) => {
         if (f) {

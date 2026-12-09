@@ -2,6 +2,8 @@
 
 A live Hindi–English transcription workspace for the Procucev AI Tech Hiring Assignment. Speak into the studio, watch tentative words change while speaking, stop to save, and open the library to review or edit the result. Model inference runs on the application server without a speech API key.
 
+![VoxStream recording studio showing the idle microphone, live transcript and private history](docs/studio.png)
+
 ## Run locally
 
 Install Docker Engine with the Compose plugin. Copy `.env.example` to `.env`. Generate three independent random hexadecimal secrets (for example with `openssl rand -hex 32`) for POSTGRES_PASSWORD, RUNTIME_PASSWORD and SESSION_SECRET. Replace the password marker in DATABASE_URL with the same runtime password. Keep the local origin set to http://localhost:8080.
@@ -54,7 +56,7 @@ Open /ws/transcribe with the session cookie and allowed browser origin. Send a s
 
 Run backend tests against a dedicated migrated PostgreSQL database (`cd backend && python -m pytest`). Install Python packages with `pip install -r requirements.in -c constraints.txt`. Run `alembic upgrade head` using a migration login. For frontend tests use `cd frontend && npm ci && npm test && npm run build`. Run Playwright with a live stack and TEST_AUDIO pointing to a PCM WAV fixture. Install the matching browser using `npx playwright install chromium`.
 
-One local Chromium run measured 10.71 s to visible provisional text after recording became active and 27.16 s from stop to saved. Ten synthetic mixed utterances produced 65 word edits over 64 reference words. These measurements miss the proposed performance targets and warrant human-speech evaluation before submission. Full conditions and measured limitations are in [TEST_REPORT.md](TEST_REPORT.md).
+Two local Chromium runs measured 10.71 s and 7.98 s to visible provisional text after recording became active, and 27.16 s and 17.90 s from stop to saved. Ten synthetic mixed utterances produced 65 word edits over 64 reference words. These measurements miss the proposed performance targets and warrant human-speech evaluation before submission. Full conditions and measured limitations are in [TEST_REPORT.md](TEST_REPORT.md).
 
 Consent is requested through the recording control. Audio is transient. Expiry deletes anonymous owners and their records. Losing the cookie loses access. An individual transcript can be deleted from its detail view. Raw audio and text are excluded from application logging. Public hosting, GPU validation and production operations are described in [DEPLOYMENT.md](DEPLOYMENT.md). See [PROGRESS.md](PROGRESS.md) for release gates and [DECISIONS.md](DECISIONS.md) for architectural choices. Future work includes deployment-specific model tuning and optional provider adapters.
 
