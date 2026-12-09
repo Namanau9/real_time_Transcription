@@ -48,9 +48,5 @@
         }
       ]
     }
-  ],
-  "env": {
-    "VITE_API_URL": "@api-url",
-    "VITE_WS_URL": "@ws-url"
-  }
+  ]
 }
