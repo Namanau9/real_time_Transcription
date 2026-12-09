@@ -13,6 +13,10 @@ app.include_router(history)
 app.include_router(stream)
 
 
+@app.get("/")
+async def root():
+    return {"status": "ok", "docs": "/docs", "health": "/api/v1/health/ready"}
+
 @app.get("/api/v1/health/live")
 async def live():
     return {"status": "live"}
