@@ -49,3 +49,7 @@ The first hosted application job passed Compose startup, PostgreSQL 16 migration
 - The default model cache blobs occupied 463.69 MiB on disk. This host has Intel UHD graphics. CUDA performance remains unmeasured.
 - The idle studio had zero horizontal overflow at a 390 px viewport. The README screenshot was captured from an actual empty session at 1280 px.
 - [Hosted run 48257922364](https://github.com/Namanau9/real_time_Transcription/actions/runs/48257922364) passed source and secret scanning, Compose startup, backend tests, browser E2E and the API/PostgreSQL restart persistence check. Its backend image scan reported 54 high-severity OS findings and 2 high-severity packaging-tool findings. That image was held from public deployment.
+
+The second browser scenario created a manual transcript containing literal markup and Hindi text, checked its TXT export, denied export to a second session, searched the title and deleted the record. It passed locally in 2.8 s including browser setup.
+
+The minimal Debian candidate also failed the image scan and was replaced. [Hosted run 48260460589](https://github.com/Namanau9/real_time_Transcription/actions/runs/48260460589) passed both application and supply-chain jobs using the pinned Wolfi runtime. The backend scan enforced its original HIGH/CRITICAL threshold. Passing a scanner covers the advisories and packages it recognized at scan time.

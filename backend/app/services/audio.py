@@ -1,4 +1,5 @@
 import numpy as np
+from app.config import audio as settings
 from app.providers.whisper import Provider, Word
 
 
@@ -16,13 +17,13 @@ class Window:
 
     def append(self, frame: bytes):
         validate_frame(frame)
-        if len(self.pcm) + len(frame) > 960000:
+        if len(self.pcm) + len(frame) > settings.capacity:
             raise BufferError("Audio buffer is full")
         self.pcm.extend(frame)
         self.fresh += len(frame)
 
     def decode(self, provider: Provider, language: str | None, stop=False):
-        if not self.pcm or (not stop and self.fresh < 32000):
+        if not self.pcm or (not stop and self.fresh < settings.interval_bytes):
             return []
         audio = np.frombuffer(bytes(self.pcm), dtype="<i2").astype(np.float32) / 32768
         words, endpoint = provider.decode(audio, language)
@@ -32,22 +33,24 @@ class Window:
         if stop or endpoint:
             count, cut = len(words), len(audio)
             if not words and not stop:
-                cut = max(0, cut - 3200)
+                cut = max(0, cut - settings.preroll_ms * 16)
         else:
             for old, new in zip(self.previous, words):
                 if (
                     old.text.casefold() != new.text.casefold()
-                    or new.end > len(audio) - 12800
+                    or new.end > len(audio) - settings.overlap_ms * 16
                 ):
                     break
                 count += 1
                 cut = new.end
-            if len(audio) >= 96000 and not cut:
-                count = sum(w.end <= len(audio) - 12800 for w in words)
+            if len(audio) >= settings.window_ms * 16 and not cut:
+                count = sum(
+                    w.end <= len(audio) - settings.overlap_ms * 16 for w in words
+                )
                 cut = (
                     words[count - 1].end
                     if count
-                    else (0 if words else len(audio) - 12800)
+                    else (0 if words else len(audio) - settings.overlap_ms * 16)
                 )
         events = []
         if count:

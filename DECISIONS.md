@@ -9,3 +9,5 @@
 - Multilingual small uses the MIT-licensed [Systran conversion](https://huggingface.co/Systran/faster-whisper-small) at revision 536b0662742c02347bc0e980a01041f333bce120. Other supported sizes require a pinned revision. Optional external STT and TTS are deferred.
 - The Windows host lacks a Docker engine. Local integration used a temporary native PostgreSQL 19 server. Compose specifies PostgreSQL 16 for deployment.
 
+
+- An independent socket reader coalesces frames arriving during inference. The receiver checks pending plus rolling PCM against one shared duration budget. Peak temporary model working memory is measured separately from PCM storage.

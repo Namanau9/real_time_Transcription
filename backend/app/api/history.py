@@ -138,7 +138,8 @@ async def history(
         start = datetime.combine(created_on, time.min, tzinfo=timezone.utc)
         query = query.where(
             Transcript.created_at >= start,
-            Transcript.created_at < start + timedelta(days=1),
+            Transcript.created_at
+            <= datetime.combine(created_on, time.max, tzinfo=timezone.utc),
         )
     if status:
         query = query.where(Transcript.status == status)

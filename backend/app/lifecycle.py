@@ -53,6 +53,8 @@ async def maintain(app):
 async def lifespan(app):
     if os.getenv("STT_PROVIDER", "faster-whisper") != "faster-whisper":
         raise RuntimeError("Unsupported provider")
+    logging.basicConfig(level=logging.WARNING)
+    logging.getLogger("voxstream").setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
     app.state.inference = Inference()
     app.state.provider = Whisper()
     app.state.model_ready = False

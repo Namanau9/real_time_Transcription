@@ -16,12 +16,11 @@ jobs:
       - run: npm ci && npm test && npm run build && npm audit
         working-directory: frontend
       - name: Generate ephemeral test configuration
-        run: |
-          cp .env.example .env
-          runtime=$(openssl rand -hex 24)
-          sed -i "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/;s/^RUNTIME_PASSWORD=$/RUNTIME_PASSWORD=$runtime/;s/REPLACE_WITH_RUNTIME_PASSWORD/$runtime/;s/^SESSION_SECRET=$/SESSION_SECRET=$(openssl rand -hex 32)/" .env
+        run: python3 scripts/configure_local.py
       - run: docker compose up --build -d --wait --wait-timeout 600
-      - run: docker tag "$(docker compose images -q api)" voxstream-api:ci
+      - run: |
+          docker tag "$(docker compose images -q api)" voxstream-api:ci
+          docker tag "$(docker compose images -q frontend)" voxstream-frontend:ci
       - run: docker compose exec -T api /usr/bin/python3.11 -m pytest -q
       - run: node evaluation/restart-smoke.mjs
       - name: Exercise the browser through the production frontend
@@ -37,6 +36,12 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           image-ref: voxstream-api:ci
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - name: Scan the frontend image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: voxstream-frontend:ci
           severity: HIGH,CRITICAL
           exit-code: '1'
       - if: failure()

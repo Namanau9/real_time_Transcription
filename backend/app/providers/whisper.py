@@ -2,6 +2,7 @@ import os
 from dataclasses import dataclass
 from typing import Protocol
 import numpy as np
+from app.config import audio as settings
 from faster_whisper import WhisperModel
 from faster_whisper.utils import download_model
 from faster_whisper.vad import VadOptions, get_speech_timestamps
@@ -42,12 +43,14 @@ class Whisper:
         spans = get_speech_timestamps(
             audio,
             VadOptions(
-                min_speech_duration_ms=100, min_silence_duration_ms=600, speech_pad_ms=0
+                min_speech_duration_ms=100,
+                min_silence_duration_ms=settings.endpoint_ms,
+                speech_pad_ms=0,
             ),
         )
         if not spans:
             return [], True
-        start = max(0, spans[0]["start"] - 3200)
+        start = max(0, spans[0]["start"] - settings.preroll_ms * 16)
         segments, _ = self.model.transcribe(
             audio[start:],
             task="transcribe",
@@ -62,7 +65,7 @@ class Whisper:
             for w in seg.words or []
             if w.word.strip()
         ]
-        return words, len(audio) - spans[-1]["end"] >= 9600
+        return words, len(audio) - spans[-1]["end"] >= settings.endpoint_ms * 16
 
     def close(self):
         self.model = None

@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import update
+from app.config import audio
 from app.db import Transcript, sessions
 from app.repositories.segments import commit_segment
 from app.security import identity, limits, origins
@@ -34,7 +35,7 @@ async def control(socket):
     return Start.model_validate_json(msg.get("text") or "")
 
 
-async def receive_audio(ws, pending, wake):
+async def receive_audio(ws, pending, wake, window):
     total = 0
     deadline = monotonic() + maximum
     credit, previous = 65536, monotonic()
@@ -58,7 +59,7 @@ async def receive_audio(ws, pending, wake):
             total += len(frame)
             if credit < 0 or total > maximum * 32000:
                 raise BufferError()
-            if len(pending) + len(frame) > 768000:
+            if len(pending) + len(window.pcm) + len(frame) > audio.capacity:
                 raise BufferError()
             pending.extend(frame)
             wake.set()
@@ -69,7 +70,7 @@ async def record(ws, owner, record_id, start):
     sequence = revision = total = 0
     pending = bytearray()
     wake = asyncio.Event()
-    reader = asyncio.create_task(receive_audio(ws, pending, wake))
+    reader = asyncio.create_task(receive_audio(ws, pending, wake, window))
     reader.add_done_callback(lambda _: wake.set())
     language = None if start.language == "auto" else start.language
     try:
@@ -77,7 +78,7 @@ async def record(ws, owner, record_id, start):
             await wake.wait()
             if reader.done():
                 reader.result()
-            size = min(len(pending), 128000)
+            size = len(pending)
             for pos in range(0, size, 8000):
                 window.append(bytes(pending[pos : min(pos + 8000, size)]))
             del pending[:size]
@@ -86,7 +87,7 @@ async def record(ws, owner, record_id, start):
             if not pending:
                 wake.clear()
             events = []
-            if stop or window.fresh >= 32000:
+            if stop or window.fresh >= audio.interval_bytes:
                 events = await ws.app.state.inference.run(
                     window, ws.app.state.provider, language, stop
                 )

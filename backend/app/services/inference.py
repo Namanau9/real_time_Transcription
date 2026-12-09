@@ -25,7 +25,7 @@ class Inference:
             self.jobs.discard(job)
             if not job.cancelled():
                 job.exception()
-            logging.info(
+            logging.getLogger("voxstream").info(
                 "inference_finished duration_ms=%d active=%d",
                 (monotonic() - started) * 1000,
                 len(self.jobs),

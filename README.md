@@ -6,7 +6,7 @@ A live Hindi–English transcription workspace for the Procucev AI Tech Hiring A
 
 ## Run locally
 
-Install Docker Engine with the Compose plugin. Copy `.env.example` to `.env`. Generate three independent random hexadecimal secrets (for example with `openssl rand -hex 32`) for POSTGRES_PASSWORD, RUNTIME_PASSWORD and SESSION_SECRET. Replace the password marker in DATABASE_URL with the same runtime password. Keep the local origin set to http://localhost:8080.
+Install Docker Engine with the Compose plugin. Generate local secrets with `python scripts/configure_local.py`. For manual configuration, copy `.env.example` to `.env`. Generate three independent random hexadecimal secrets (for example with `openssl rand -hex 32`) for POSTGRES_PASSWORD, RUNTIME_PASSWORD and SESSION_SECRET. Replace the password marker in DATABASE_URL with the same runtime password. Keep the local origin set to http://localhost:8080.
 
 ```sh
 docker compose up --build -d
@@ -44,7 +44,7 @@ flowchart LR
 
 ## Configuration
 
-Configure DATABASE_URL, SESSION_SECRET and ALLOWED_ORIGINS on the server. POSTGRES_PASSWORD is the Compose bootstrap credential. RUNTIME_PASSWORD belongs to the restricted application role. COOKIE_SECURE must be true on HTTPS. SESSION_DAYS defaults to seven. STT_PROVIDER defaults to faster-whisper. Model defaults are WHISPER_MODEL=small, WHISPER_DEVICE=cpu and WHISPER_COMPUTE_TYPE=int8. For a different multilingual size set WHISPER_REVISION to its immutable repository revision. CUDA requires compatible CTranslate2, cuBLAS, cuDNN and a GPU-enabled container runtime. MAX_SESSION_SECONDS defaults to 600, MAX_CONCURRENT_SESSIONS to one. Use one backend process per instance.
+Configure DATABASE_URL, SESSION_SECRET and ALLOWED_ORIGINS on the server. POSTGRES_PASSWORD is the Compose bootstrap credential. RUNTIME_PASSWORD belongs to the restricted application role. COOKIE_SECURE must be true on HTTPS. SESSION_DAYS defaults to seven. STT_PROVIDER defaults to faster-whisper. Model defaults are WHISPER_MODEL=small, WHISPER_DEVICE=cpu and WHISPER_COMPUTE_TYPE=int8. For a different multilingual size set WHISPER_REVISION to its immutable repository revision. CUDA requires compatible CTranslate2, cuBLAS, cuDNN and a GPU-enabled container runtime. MAX_SESSION_SECONDS defaults to 600, MAX_CONCURRENT_SESSIONS to one. Use one backend process per instance. AUDIO_DECODE_INTERVAL_MS, AUDIO_WINDOW_MS, AUDIO_OVERLAP_MS, AUDIO_PREROLL_MS and AUDIO_ENDPOINT_MS tune recognition cadence, window length, overlap, onset padding and silence detection. AUDIO_BUFFER_SECONDS bounds pending plus rolling PCM to 30 seconds by default. INFERENCE_TIMEOUT_SECONDS bounds how long a session waits for native inference; a timed-out worker keeps its capacity slot until it returns.
 
 ## HTTP and stream contracts
 

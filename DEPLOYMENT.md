@@ -12,3 +12,5 @@ Choose a host with Docker Compose, WebSocket support, persistent disk and enough
 
 The first model download needs outbound access to Hugging Face and temporary disk space. Retain the cache between restarts. The default model revision is pinned. Docker Compose and public TLS were not run on the local Windows host. No hosting account or paid resources were provisioned.
 
+
+Hosted Linux CI has exercised Compose startup, migrations, real inference, recording, CRUD and restart persistence. The CPU runtime uses pinned Wolfi and Python packages with manylinux wheels. Public HTTPS and the production database recovery procedure still need deployment-side verification. The model cache measured 463.69 MiB on the evaluation host.
