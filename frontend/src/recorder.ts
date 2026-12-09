@@ -53,9 +53,10 @@ export class Recorder {
       const source = audio.createMediaStreamSource(this.stream);
       const node = (this.node = new AudioWorkletNode(audio, "capture"));
       const ws = (this.socket = new WebSocket(
-        (location.protocol === "https:" ? "wss://" : "ws://") +
-          location.host +
-          "/ws/transcribe",
+        (import.meta.env.VITE_WS_URL ||
+          ((location.protocol === "https:" ? "wss://" : "ws://") +
+            location.host +
+            "/ws/transcribe")),
       ));
       this.stream.getAudioTracks()[0].onended = () =>
         this.fail("Microphone disconnected. Check history for saved segments.");

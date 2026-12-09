@@ -1,0 +1,9 @@
+fastapi==0.166.0
+uvicorn[standard]==0.35.0
+SQLAlchemy==2.0.43
+alembic==1.16.5
+asyncpg==0.30.0
+google-genai==1.18.0
+itsdangerous==2.2.0
+pytest==9.2.0
+httpx==0.28.1

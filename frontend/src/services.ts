@@ -8,9 +8,10 @@ export interface Transcript {
   language_hint: string;
   version: number;
 }
+const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
 let token = "";
 export async function api(path: string, method = "GET", body?: unknown) {
-  const res = await fetch("/api/v1/" + path, {
+  const res = await fetch(API_BASE + "/" + path, {
     method,
     headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
     body: body === undefined ? undefined : JSON.stringify(body),

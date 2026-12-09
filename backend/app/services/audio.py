@@ -1,6 +1,6 @@
 import numpy as np
 from app.config import audio as settings
-from app.providers.whisper import Provider, Word
+from app.providers.base import Provider, Word
 
 
 def validate_frame(data: bytes):

@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager, suppress
 from sqlalchemy import delete, func, update
 from app.services.inference import Inference
 from app.db import Owner, Transcript, engine, sessions
-from app.providers.whisper import Whisper
 
 
 async def maintain(app):
@@ -49,14 +48,24 @@ async def maintain(app):
             await task
 
 
+def _create_provider():
+    provider_name = os.getenv("STT_PROVIDER", "faster-whisper")
+    if provider_name == "faster-whisper":
+        from app.providers.whisper import Whisper
+        return Whisper()
+    elif provider_name == "gemini":
+        from app.providers.gemini import GeminiStreamingProvider
+        return GeminiStreamingProvider()
+    else:
+        raise RuntimeError(f"Unsupported STT_PROVIDER: {provider_name}")
+
+
 @asynccontextmanager
 async def lifespan(app):
-    if os.getenv("STT_PROVIDER", "faster-whisper") != "faster-whisper":
-        raise RuntimeError("Unsupported provider")
     logging.basicConfig(level=logging.WARNING)
     logging.getLogger("voxstream").setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
     app.state.inference = Inference()
-    app.state.provider = Whisper()
+    app.state.provider = _create_provider()
     app.state.model_ready = False
     job = asyncio.create_task(maintain(app))
     try:

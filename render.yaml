@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: voxstream-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile.cloud
+    dockerContext: ./backend
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: https://your-frontend.vercel.app
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: STT_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-transcribe-live
+      - key: MAX_SESSION_SECONDS
+        value: "180"
+      - key: MAX_CONCURRENT_SESSIONS
+        value: "1"
+      - key: LOG_LEVEL
+        value: INFO
+    healthCheckPath: /api/v1/health/live
+    autoDeploy: true
+    plan: free

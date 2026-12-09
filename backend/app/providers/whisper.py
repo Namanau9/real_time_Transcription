@@ -1,5 +1,4 @@
 import os
-from dataclasses import dataclass
 from typing import Protocol
 import numpy as np
 from app.config import audio as settings
@@ -7,19 +6,7 @@ from faster_whisper import WhisperModel
 from faster_whisper.utils import download_model
 from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-
-@dataclass(frozen=True)
-class Word:
-    text: str
-    end: int  # samples relative to the window
-
-
-class Provider(Protocol):
-    def initialize(self) -> None: ...
-    def decode(
-        self, audio: np.ndarray, language: str | None
-    ) -> tuple[list[Word], bool]: ...
-    def close(self) -> None: ...
+from app.providers.base import Provider, Word
 
 
 class Whisper:

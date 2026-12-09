@@ -160,7 +160,7 @@ async def stream(ws: WebSocket):
                     title="Studio recording",
                     status="recording",
                     language_hint=start.language,
-                    model_name=os.getenv("WHISPER_MODEL", "small"),
+                    model_name=os.getenv("STT_PROVIDER", "faster-whisper"),
                 )
             )
         await ws.send_json(
