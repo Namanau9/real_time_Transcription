@@ -70,10 +70,10 @@ class GeminiProvider:
                     tr = server_content.input_transcription
                     if tr.text:
                         self._logger.info("Transcription: %s (finished=%s)", tr.text, getattr(tr, "finished", None))
-                        if getattr(tr, "finished", False):
-                            self._final_buffer = tr.text
-                        else:
+                        with self._lock:
                             self._interim_buffer = tr.text
+                            if getattr(tr, "finished", False):
+                                self._final_buffer = tr.text
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -115,7 +115,10 @@ class GeminiProvider:
             )
 
     def get_interim(self) -> str:
-        return self._interim_buffer
+        with self._lock:
+            interim = self._interim_buffer
+            self._interim_buffer = ""
+            return interim
 
     def get_final_and_clear(self) -> str:
         with self._lock:
@@ -127,7 +130,11 @@ class GeminiProvider:
         if self._receive_task and not self._receive_task.done():
             self._receive_task.cancel()
         if self.session and self._loop:
-            asyncio.run_coroutine_threadsafe(self.session.close(), self._loop)
+            try:
+                fut = asyncio.run_coroutine_threadsafe(self.session.close(), self._loop)
+                fut.result(timeout=5)
+            except Exception:
+                pass
         if self._loop:
             self._loop.call_soon_threadsafe(self._loop.stop)
         if self._thread:
