@@ -1,0 +1,64 @@
+x-api: &api
+  build: ./backend
+  environment: &runtime
+    DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+    SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+    ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS}
+    COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    WHISPER_REVISION: ${WHISPER_REVISION:-}
+    WHISPER_DEVICE: ${WHISPER_DEVICE:-cpu}
+    WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE:-int8}
+    STT_PROVIDER: ${STT_PROVIDER:-faster-whisper}
+    MAX_SESSION_SECONDS: ${MAX_SESSION_SECONDS:-600}
+    MAX_CONCURRENT_SESSIONS: ${MAX_CONCURRENT_SESSIONS:-1}
+    SESSION_DAYS: ${SESSION_DAYS:-7}
+    INFERENCE_TIMEOUT_SECONDS: ${INFERENCE_TIMEOUT_SECONDS:-60}
+    AUDIO_DECODE_INTERVAL_MS: ${AUDIO_DECODE_INTERVAL_MS:-1000}
+    AUDIO_OVERLAP_MS: ${AUDIO_OVERLAP_MS:-800}
+    AUDIO_WINDOW_MS: ${AUDIO_WINDOW_MS:-6000}
+    AUDIO_PREROLL_MS: ${AUDIO_PREROLL_MS:-200}
+    AUDIO_ENDPOINT_MS: ${AUDIO_ENDPOINT_MS:-600}
+    AUDIO_BUFFER_SECONDS: ${AUDIO_BUFFER_SECONDS:-30}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+services:
+  db:
+    image: postgres:16-alpine@sha256:a0aa83bb6b608d6d3471e79745b6be0fd25f09d1ae6a2ad87bb4b0074816ffbf
+    environment:
+      POSTGRES_USER: vox
+      POSTGRES_DB: vox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?set RUNTIME_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./backend/bootstrap.sql:/docker-entrypoint-initdb.d/10-runtime.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U vox -d vox]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *api
+    command: ["-m", alembic, upgrade, head]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://vox:${POSTGRES_PASSWORD}@db/vox
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *api
+    volumes: [models:/model-cache]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, /usr/bin/python3.11, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [api]
+volumes:
+  models:
+  database:
+
