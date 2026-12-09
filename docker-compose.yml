@@ -1,0 +1,40 @@
+x-api: &api
+  build: ./backend
+  env_file: .env
+services:
+  db:
+    image: postgres:16.10-alpine
+    environment:
+      POSTGRES_USER: vox
+      POSTGRES_DB: vox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U vox -d vox]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *api
+    command: [alembic, upgrade, head]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://vox:${POSTGRES_PASSWORD}@db/vox
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *api
+    volumes: [models:/home/app/.cache]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [api]
+volumes:
+  models:
+  database:
