@@ -52,22 +52,24 @@ class GeminiProvider:
             input_audio_transcription=types.AudioTranscriptionConfig(),
         )
         self._logger.info("Connecting to Gemini Live API")
-        ctx = self.client.aio.live.connect(
+        self._ctx = self.client.aio.live.connect(
             model=self._model,
             config=config,
         )
-        self.session = await ctx.__aenter__()
+        self.session = await self._ctx.__aenter__()
         self._logger.info("Gemini Live session connected")
 
     async def _receive_loop(self) -> None:
         try:
             async for response in self.session.receive():
+                self._logger.info("Received response from Gemini")
                 server_content = response.server_content
                 if not server_content:
                     continue
                 if server_content.input_transcription:
                     tr = server_content.input_transcription
                     if tr.text:
+                        self._logger.info("Transcription: %s (finished=%s)", tr.text, getattr(tr, "finished", None))
                         if getattr(tr, "finished", False):
                             self._final_buffer = tr.text
                         else:
@@ -75,7 +77,7 @@ class GeminiProvider:
         except asyncio.CancelledError:
             raise
         except Exception as e:
-            self._logger.error("Gemini receive loop error: %s", e)
+            self._logger.error("Gemini receive loop error: %s", repr(e))
 
     async def _run_session(self, language: str | None) -> None:
         self._language = language
