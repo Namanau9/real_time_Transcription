@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from fastapi.responses import JSONResponse
 from app.db import engine
+from fastapi.middleware.cors import CORSMiddleware
 from app.http import install
 
 from app.api.history import router as history
@@ -9,6 +10,14 @@ from app.websocket.stream import router as stream
 from app.lifecycle import lifespan
 
 app = FastAPI(title="VoxStream AI", lifespan=lifespan)
+from app.security import origins
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(origins),
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(history)
 app.include_router(stream)
 

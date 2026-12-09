@@ -31,7 +31,7 @@ async def session(request: Request, response: Response):
             signer.dumps(str(owner)),
             httponly=True,
             secure=os.getenv("COOKIE_SECURE", "true") == "true",
-            samesite="strict",
+            samesite="none" if os.getenv("COOKIE_SECURE", "true") == "true" else "lax",
             max_age=lifetime,
         )
     return {"csrf": csrf(owner), "retention_days": lifetime // 86400}
