@@ -18,6 +18,7 @@ class GeminiProvider:
         self._audio_queue: asyncio.Queue | None = None
         self._interim_buffer: str = ""
         self._final_buffer: str = ""
+        self._last_text: str = ""
         self._language: str | None = None
         self._logger = logging.getLogger("voxstream.gemini")
         self._model = os.getenv("GEMINI_MODEL", "gemini-3.5-transcribe-live")
@@ -72,8 +73,9 @@ class GeminiProvider:
                         self._logger.info("Transcription: %s (finished=%s)", tr.text, getattr(tr, "finished", None))
                         with self._lock:
                             self._interim_buffer = tr.text
-                            if getattr(tr, "finished", False):
+                            if getattr(tr, "finished", False) or tr.text == self._last_text:
                                 self._final_buffer = tr.text
+                            self._last_text = tr.text
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -83,6 +85,7 @@ class GeminiProvider:
         self._language = language
         self._interim_buffer = ""
         self._final_buffer = ""
+        self._last_text = ""
         self._audio_queue = asyncio.Queue()
         await self._connect_session(language)
         self._receive_task = asyncio.ensure_future(self._receive_loop())
