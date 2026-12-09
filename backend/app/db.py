@@ -14,7 +14,20 @@ from sqlalchemy.dialects.postgresql import TIMESTAMP
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-engine = create_async_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+_url = os.environ["DATABASE_URL"]
+if _url.startswith("postgres://"):
+    _url = _url.replace("postgres://", "postgresql+asyncpg://", 1)
+elif _url.startswith("postgresql://") and "+asyncpg" not in _url:
+    _url = _url.replace("postgresql://", "postgresql+asyncpg://", 1)
+# asyncpg doesn't accept sslmode; strip it and enable SSL via connect_args
+import urllib.parse as _up
+_parsed = _up.urlsplit(_url)
+_qs = _up.parse_qs(_parsed.query)
+_sslmode = _qs.pop("sslmode", [None])[0]
+_clean_qs = _up.urlencode({k: v[0] for k, v in _qs.items()})
+_url = _up.urlunsplit((_parsed.scheme, _parsed.netloc, _parsed.path, _clean_qs, _parsed.fragment))
+_connect_args = {"ssl": "require"} if _sslmode in ("require", "verify-ca", "verify-full") else {}
+engine = create_async_engine(_url, pool_pre_ping=True, connect_args=_connect_args)
 sessions = async_sessionmaker(engine, expire_on_commit=False)
 
 
