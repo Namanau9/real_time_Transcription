@@ -24,6 +24,7 @@ import urllib.parse as _up
 _parsed = _up.urlsplit(_url)
 _qs = _up.parse_qs(_parsed.query)
 _sslmode = _qs.pop("sslmode", [None])[0]
+_qs.pop("channel_binding", None)
 _clean_qs = _up.urlencode({k: v[0] for k, v in _qs.items()})
 _url = _up.urlunsplit((_parsed.scheme, _parsed.netloc, _parsed.path, _clean_qs, _parsed.fragment))
 _connect_args = {"ssl": "require"} if _sslmode in ("require", "verify-ca", "verify-full") else {}
