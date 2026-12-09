@@ -9,7 +9,8 @@ ENV PYTHONPATH=/opt/packages:/app PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 COPY --from=dependencies /opt/packages /opt/packages
 COPY . .
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 USER 65532:65532
 EXPOSE 8000
-ENTRYPOINT ["/usr/bin/python3.11"]
-CMD ["-m","uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--ws-max-size","8192","--ws-max-queue","16","--no-access-log","--no-proxy-headers"]
+ENTRYPOINT ["/bin/sh","/app/entrypoint.sh"]
