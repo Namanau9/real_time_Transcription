@@ -53,3 +53,7 @@ The first hosted application job passed Compose startup, PostgreSQL 16 migration
 The second browser scenario created a manual transcript containing literal markup and Hindi text, checked its TXT export, denied export to a second session, searched the title and deleted the record. It passed locally in 2.8 s including browser setup.
 
 The minimal Debian candidate also failed the image scan and was replaced. [Hosted run 48260460589](https://github.com/Namanau9/real_time_Transcription/actions/runs/48260460589) passed both application and supply-chain jobs using the pinned Wolfi runtime. The backend scan enforced its original HIGH/CRITICAL threshold. Passing a scanner covers the advisories and packages it recognized at scan time.
+
+At commit 004b512, local pytest passed 9 tests, Vitest passed 2, and both browser scenarios passed together in 35.9 s. The recording scenario observed the first provisional text at 6.957 s and confirmed saving 24.323 s after stop. A separate two-owner trial returned close code 1013 to the concurrent visitor while the first visitor completed successfully.
+
+[Hosted run 48261071636](https://github.com/Namanau9/real_time_Transcription/actions/runs/48261071636) passed Compose startup, migrations, restart persistence, both browser tests, source scanning and the backend image scan. Scanning the frontend image identified 28 high and 5 critical findings. The frontend runtime was switched to a pinned non-root Chainguard Nginx image for revalidation.
