@@ -7,13 +7,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci && npm test && npm run build && npm audit --omit=dev
+      - run: npm ci && npm test && npm run build && npm audit
         working-directory: frontend
       - name: Generate ephemeral test configuration
         run: |
@@ -21,7 +21,9 @@ jobs:
           runtime=$(openssl rand -hex 24)
           sed -i "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/;s/^RUNTIME_PASSWORD=$/RUNTIME_PASSWORD=$runtime/;s/REPLACE_WITH_RUNTIME_PASSWORD/$runtime/;s/^SESSION_SECRET=$/SESSION_SECRET=$(openssl rand -hex 32)/" .env
       - run: docker compose up --build -d --wait --wait-timeout 600
+      - run: docker tag "$(docker compose images -q api)" voxstream-api:ci
       - run: docker compose exec -T api python -m pytest -q
+      - run: node evaluation/restart-smoke.mjs
       - name: Exercise the browser through the production frontend
         working-directory: frontend
         run: |
@@ -31,18 +33,24 @@ jobs:
           ffmpeg -loglevel error -i /tmp/source.wav -ar 48000 /tmp/browser.wav
           npx playwright install --with-deps chromium
           TEST_AUDIO=/tmp/browser.wav npx playwright test
+      - name: Scan the application image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: voxstream-api:ci
+          severity: HIGH,CRITICAL
+          exit-code: '1'
       - if: always()
         run: docker compose down -v
   supply-chain:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           scan-type: fs
           scan-ref: .

@@ -1,6 +1,6 @@
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -120,6 +120,7 @@ async def history(
     offset: int = Query(0, ge=0),
     limit: int = Query(20, ge=1, le=100),
     q: str = Query("", max_length=200),
+    created_on: date | None = None,
     status: Literal["completed", "recording", "failed", "interrupted"] | None = None,
     order: Literal["newest", "oldest"] = "newest",
 ):
@@ -132,6 +133,12 @@ async def history(
                     Transcript.edited_content, Transcript.original_content
                 ).icontains(q, autoescape=True),
             )
+        )
+    if created_on:
+        start = datetime.combine(created_on, time.min, tzinfo=timezone.utc)
+        query = query.where(
+            Transcript.created_at >= start,
+            Transcript.created_at < start + timedelta(days=1),
         )
     if status:
         query = query.where(Transcript.status == status)

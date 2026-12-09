@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 from fastapi.responses import JSONResponse
 from app.db import engine
+from app.http import install
 
 from app.api.history import router as history
 from app.websocket.stream import router as stream
@@ -28,7 +29,5 @@ async def ready():
         return JSONResponse({"status": "starting"}, status_code=503)
     return {"status": "ready"}
 
-
-from app.http import install
 
 install(app)

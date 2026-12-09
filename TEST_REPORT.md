@@ -6,13 +6,13 @@ Windows, Intel Core i3-1315U, Python 3.11.0, Node 24.19.0. A dedicated loopback 
 
 | Check | Observed result |
 |---|---|
-| pytest with real PostgreSQL | 8 passed. PCM shape and buffer ceiling, prefix commitment, restricted CRUD/export, CSRF, version conflict, bad origin, request size, rate limiting, model readiness, recording lifecycle and over-capacity rejection |
+| pytest with real PostgreSQL | 9 passed. Added duplicate segment write and expiry cascade checks. PCM shape and buffer ceiling, prefix commitment, restricted CRUD/export, CSRF, version conflict, bad origin, request size, rate limiting, model readiness, recording lifecycle and over-capacity rejection |
 | Vitest | 1 passed. Permission denial transitions to Interrupted and closes audio context |
 | TypeScript + Vite build | Passed |
 | Browser E2E | 1 passed in 42.2 s using local Chrome, Playwright 1.65.2 and a synthetic mixed-language microphone WAV. Visible provisional text, stop, save, reload, edit and delete |
 | Browser timing | First visible partial 10.706 s after recording control became active. Stop to saved 27.163 s. Single observation, loopback |
 | pip check | No broken requirements |
-| npm audit --omit=dev | Zero reported production dependency vulnerabilities at execution |
+| npm audit | Zero reported vulnerabilities across production and development dependencies at execution |
 
 Playwright 1.55.1 hung while adding an AudioWorklet module. Updating the test driver fixed the browser test. A test initially expected a stable word to remain provisional despite its timestamp being outside the overlap. The fixture now places the final word inside the overlap.
 
@@ -39,3 +39,5 @@ To reproduce, install @echogarden/espeak-ng-emscripten@0.3.5 in a temporary dire
 
 Production HTTPS/WSS, target-host CPU/GPU performance, long-running load, authenticated backup restore, real-device recording, Firefox/Safari, production privacy and infrastructure scans require additional evidence. The deployed service and final hiring submission remain pending.
 
+
+The first hosted application job passed Compose startup, PostgreSQL 16 migration, backend tests and Chromium E2E through Nginx. The separate supply-chain job failed during setup due to an unavailable action tag. The workflow now uses resolved commit IDs. Local pip-audit of the updated pinned dependencies reported no known vulnerabilities.

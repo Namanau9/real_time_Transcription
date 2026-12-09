@@ -3,17 +3,25 @@ import logging
 import os
 from contextlib import asynccontextmanager, suppress
 from sqlalchemy import delete, func, update
+from app.services.inference import Inference
 from app.db import Owner, Transcript, engine, sessions
 from app.providers.whisper import Whisper
 
 
 async def maintain(app):
-    async with sessions.begin() as db:
-        await db.execute(
-            update(Transcript)
-            .where(Transcript.status == "recording")
-            .values(status="interrupted")
-        )
+    while True:
+        try:
+            async with sessions.begin() as db:
+                await db.execute(
+                    update(Transcript)
+                    .where(Transcript.status == "recording")
+                    .values(status="interrupted")
+                )
+
+            break
+        except Exception:
+            logging.error("database_recovery_pending")
+            await asyncio.sleep(5)
 
     async def model():
         while not app.state.model_ready:
@@ -45,6 +53,7 @@ async def maintain(app):
 async def lifespan(app):
     if os.getenv("STT_PROVIDER", "faster-whisper") != "faster-whisper":
         raise RuntimeError("Unsupported provider")
+    app.state.inference = Inference()
     app.state.provider = Whisper()
     app.state.model_ready = False
     job = asyncio.create_task(maintain(app))

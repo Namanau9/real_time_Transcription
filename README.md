@@ -46,7 +46,7 @@ Configure DATABASE_URL, SESSION_SECRET and ALLOWED_ORIGINS on the server. POSTGR
 
 ## HTTP and stream contracts
 
-POST /api/v1/session establishes a signed HttpOnly cookie and returns a CSRF token. Supply the configured Origin and X-CSRF-Token on mutations. The collection /api/v1/transcriptions supports POST and GET with offset, limit, q, order and status. The UUID resource supports GET, PATCH with version, and DELETE. Its /export endpoint accepts format=txt, json or srt. TXT/JSON use effective text. SRT uses original timed segments. Liveness and readiness live under /api/v1/health. The schema is available at /openapi.json on the backend.
+POST /api/v1/session establishes a signed HttpOnly cookie and returns a CSRF token. Supply the configured Origin and X-CSRF-Token on mutations. The collection /api/v1/transcriptions supports POST and GET with offset, limit, q, order, created_on (UTC) and status. The UUID resource supports GET, PATCH with version, and DELETE. Its /export endpoint accepts format=txt, json or srt. TXT/JSON use effective text. SRT uses original timed segments. Liveness and readiness live under /api/v1/health. The schema is available at /openapi.json on the backend.
 
 Open /ws/transcribe with the session cookie and allowed browser origin. Send a start command with protocol_version=1, sample_rate=16000, channels=1, encoding=pcm_s16le and language=auto, hi or en. Wait for ready. Stream PCM16 little-endian frames (800 samples by default). A partial replaces provisional text. A sequenced final appends committed text. Send stop after the last frame. Only completed confirms that PostgreSQL committed the recording. A new connection starts a new recording.
 

@@ -23,36 +23,40 @@ const time = (seconds: number) =>
     .map((x) => String(x).padStart(2, "0"))
     .join(":");
 function App() {
-  const [page, P] = useState("Studio"),
-    [state, S] = useState("Idle"),
-    [language, L] = useState("auto");
-  const [final, F] = useState(""),
-    [partial, Q] = useState(""),
-    [seconds, T] = useState(0),
-    [levels, V] = useState<number[]>([]);
-  const [items, I] = useState<Transcript[]>([]),
-    [entry, E] = useState<Transcript | null>(null),
-    [title, A] = useState(""),
-    [content, B] = useState("");
-  const [search, H] = useState(""),
-    [statusFilter, K] = useState(""),
-    [order, O] = useState("newest"),
-    [offset, J] = useState(0);
-  const [message, M] = useState(""),
-    [days, D] = useState(0),
-    [loading, G] = useState(true),
-    [refresh, R] = useState(0);
-  const [dark, Z] = useState(localStorage.getItem("theme") === "dark");
+  const [page, setPage] = useState("Studio"),
+    [state, setState] = useState("Idle"),
+    [language, setLanguage] = useState("auto");
+  const [final, setCommitted] = useState(""),
+    [partial, setPartial] = useState(""),
+    [seconds, setSeconds] = useState(0),
+    [levels, setLevels] = useState<number[]>([]);
+  const [items, setItems] = useState<Transcript[]>([]),
+    [entry, setEntry] = useState<Transcript | null>(null),
+    [title, setTitle] = useState(""),
+    [content, setContent] = useState("");
+  const [search, setSearch] = useState(""),
+    [statusFilter, setStatusFilter] = useState(""),
+    [order, setOrder] = useState("newest"),
+    [offset, setOffset] = useState(0);
+  const [message, setMessage] = useState(""),
+    [days, setDays] = useState(0),
+    [loading, setLoading] = useState(true),
+    [refresh, setRefresh] = useState(0);
+  const [dark, setDark] = useState(localStorage.getItem("theme") === "dark");
+  const [createdOn, setCreatedOn] = useState("");
   const recorder = useRef<Recorder | null>(null);
   const busy = ["Recording", "Finalizing", "Connecting"].includes(state);
   useEffect(() => {
     let alive = true;
     session()
       .then((x) => {
-        if (alive) D(x);
+        if (alive) setDays(x);
       })
       .catch((e) => {
-        if (alive) M(e.message);
+        if (alive) {
+          setLoading(false);
+          setMessage(e.message + " Reload to reconnect.");
+        }
       });
     return () => {
       alive = false;
@@ -66,25 +70,32 @@ function App() {
   useEffect(() => {
     if (!days) return;
     let active = true;
-    G(true);
+    setLoading(true);
     const params = new URLSearchParams({
       q: search,
       order,
       offset: String(offset),
       limit: "20",
     });
-    if (statusFilter) params.set("status", statusFilter);
+    if (createdOn) params.set("created_on", createdOn);
+    if (page === "Studio") {
+      params.set("q", "");
+      params.set("offset", "0");
+      params.set("order", "newest");
+      params.delete("created_on");
+    }
+    if (page !== "Studio" && statusFilter) params.set("status", statusFilter);
     const timer = setTimeout(
       () =>
         api("transcriptions?" + params)
           .then((rows) => {
-            if (active) I(rows);
+            if (active) setItems(rows);
           })
           .catch((e) => {
-            if (active) M(e.message);
+            if (active) setMessage(e.message);
           })
           .finally(() => {
-            if (active) G(false);
+            if (active) setLoading(false);
           }),
       160,
     );
@@ -92,46 +103,46 @@ function App() {
       active = false;
       clearTimeout(timer);
     };
-  }, [days, search, statusFilter, order, offset, refresh]);
+  }, [days, search, statusFilter, createdOn, order, offset, refresh, page]);
   useEffect(() => {
     if (state !== "Recording") return;
     const start = Date.now();
-    const id = setInterval(() => T((Date.now() - start) / 1000), 200);
+    const id = setInterval(() => setSeconds((Date.now() - start) / 1000), 200);
     return () => clearInterval(id);
   }, [state]);
   function start() {
     if (busy) return;
-    F("");
-    Q("");
-    V([]);
-    T(0);
-    M("");
+    setCommitted("");
+    setPartial("");
+    setLevels([]);
+    setSeconds(0);
+    setMessage("");
     recorder.current = new Recorder({
       state: (s) => {
-        S(s);
-        if (s === "Saved") R((n) => n + 1);
+        setState(s);
+        if (s === "Saved") setRefresh((n) => n + 1);
       },
       words: (s, f) => {
         if (f) {
-          F((old) => (old + " " + s).trim());
-          Q("");
-        } else Q(s);
+          setCommitted((old) => (old + " " + s).trim());
+          setPartial("");
+        } else setPartial(s);
       },
-      level: (v) => V((old) => [...old.slice(-95), v]),
-      error: M,
+      level: (v) => setLevels((old) => [...old.slice(-95), v]),
+      error: setMessage,
     });
     void recorder.current.start(language);
   }
   async function open(row?: Transcript) {
     try {
       const r = row ? await api("transcriptions/" + row.id) : null;
-      E(r);
-      A(r?.title || "");
-      B(r?.content || "");
-      P("Transcript");
-      M("");
+      setEntry(r);
+      setTitle(r?.title || "");
+      setContent(r?.content || "");
+      setPage("Transcript");
+      setMessage("");
     } catch (e) {
-      M(String(e));
+      setMessage(String(e));
     }
   }
   async function save() {
@@ -141,11 +152,11 @@ function App() {
         entry ? "PATCH" : "POST",
         { title, content, ...(entry ? { version: entry.version } : {}) },
       );
-      E(r);
-      R((n) => n + 1);
-      M("Changes saved.");
+      setEntry(r);
+      setRefresh((n) => n + 1);
+      setMessage("Changes saved.");
     } catch (e) {
-      M(String(e));
+      setMessage(String(e));
     }
   }
   async function remove() {
@@ -153,24 +164,24 @@ function App() {
       return;
     try {
       await api("transcriptions/" + entry.id, "DELETE");
-      P("Library");
-      R((n) => n + 1);
-      M("Transcript deleted.");
+      setPage("Library");
+      setRefresh((n) => n + 1);
+      setMessage("Transcript deleted.");
     } catch (e) {
-      M(String(e));
+      setMessage(String(e));
     }
   }
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      M("Copied to clipboard.");
+      setMessage("Copied to clipboard.");
     } catch {
-      M("Clipboard access was denied.");
+      setMessage("Clipboard access was denied.");
     }
   }
   function history(rows: Transcript[]) {
     return (
-      <div className="list">
+      <div className="list overflow-hidden">
         {loading ? (
           <p>Loading transcripts…</p>
         ) : rows.length ? (
@@ -216,8 +227,8 @@ function App() {
               disabled={busy}
               key={n}
               onClick={() => {
-                P(n);
-                M("");
+                setPage(n);
+                setMessage("");
               }}
             >
               {n === "Studio" ? <Mic /> : <Library />}
@@ -225,14 +236,18 @@ function App() {
             </button>
           ))}
         </nav>
-        <button aria-label="Switch color theme" onClick={() => Z(!dark)}>
+        <button aria-label="Switch color theme" onClick={() => setDark(!dark)}>
           <SunMoon />
         </button>
       </header>
       <main>
         {message && (
           <div role="status" className="notice">
-            {message} <button onClick={() => M("")}>Dismiss</button>
+            {message}{" "}
+            {!days && (
+              <button onClick={() => location.reload()}>Reconnect</button>
+            )}{" "}
+            <button onClick={() => setMessage("")}>Dismiss</button>
           </div>
         )}
         {page === "Studio" ? (
@@ -271,7 +286,7 @@ function App() {
                   <select
                     value={language}
                     disabled={busy}
-                    onChange={(e) => L(e.target.value)}
+                    onChange={(e) => setLanguage(e.target.value)}
                   >
                     <option value="auto">Automatic · Hindi + English</option>
                     <option value="hi">Hindi hint</option>
@@ -340,7 +355,7 @@ function App() {
             </div>
             <div className="line">
               <h2>Recent transcripts</h2>
-              <button disabled={busy} onClick={() => P("Library")}>
+              <button disabled={busy} onClick={() => setPage("Library")}>
                 View library <ChevronRight />
               </button>
             </div>
@@ -363,16 +378,16 @@ function App() {
                 placeholder="Search transcripts"
                 value={search}
                 onChange={(e) => {
-                  H(e.target.value);
-                  J(0);
+                  setSearch(e.target.value);
+                  setOffset(0);
                 }}
               />
               <select
                 aria-label="Filter by status"
                 value={statusFilter}
                 onChange={(e) => {
-                  K(e.target.value);
-                  J(0);
+                  setStatusFilter(e.target.value);
+                  setOffset(0);
                 }}
               >
                 <option value="">All statuses</option>
@@ -382,12 +397,23 @@ function App() {
                   ),
                 )}
               </select>
+              <label className="dateFilter">
+                Created on (UTC)
+                <input
+                  type="date"
+                  value={createdOn}
+                  onChange={(e) => {
+                    setCreatedOn(e.target.value);
+                    setOffset(0);
+                  }}
+                />
+              </label>
               <select
                 aria-label="Sort transcripts"
                 value={order}
                 onChange={(e) => {
-                  O(e.target.value);
-                  J(0);
+                  setOrder(e.target.value);
+                  setOffset(0);
                 }}
               >
                 <option value="newest">Newest first</option>
@@ -396,13 +422,13 @@ function App() {
             </div>
             {history(items)}
             <div className="pager">
-              <button disabled={!offset} onClick={() => J(offset - 20)}>
+              <button disabled={!offset} onClick={() => setOffset(offset - 20)}>
                 <ChevronLeft />
                 Previous
               </button>
               <button
                 disabled={items.length < 20}
-                onClick={() => J(offset + 20)}
+                onClick={() => setOffset(offset + 20)}
               >
                 Next
                 <ChevronRight />
@@ -411,7 +437,7 @@ function App() {
           </>
         ) : (
           <>
-            <button onClick={() => P("Library")}>
+            <button onClick={() => setPage("Library")}>
               <ChevronLeft />
               Library
             </button>
@@ -431,7 +457,7 @@ function App() {
                 <input
                   value={title}
                   maxLength={200}
-                  onChange={(e) => A(e.target.value)}
+                  onChange={(e) => setTitle(e.target.value)}
                 />
               </label>
               <label>
@@ -440,7 +466,7 @@ function App() {
                   rows={12}
                   value={content}
                   maxLength={100000}
-                  onChange={(e) => B(e.target.value)}
+                  onChange={(e) => setContent(e.target.value)}
                 />
               </label>
               <div className="filters">

@@ -7,7 +7,8 @@ from typing import Literal
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import update
-from app.db import Segment, Transcript, sessions
+from app.db import Transcript, sessions
+from app.repositories.segments import commit_segment
 from app.security import identity, limits, origins
 from app.services.audio import Window, validate_frame
 
@@ -86,32 +87,14 @@ async def record(ws, owner, record_id, start):
                 wake.clear()
             events = []
             if stop or window.fresh >= 32000:
-                events = await asyncio.to_thread(
-                    window.decode, ws.app.state.provider, language, stop
+                events = await ws.app.state.inference.run(
+                    window, ws.app.state.provider, language, stop
                 )
             for event in events:
                 if event["type"] == "final":
                     sequence += 1
                     event["sequence"] = sequence
-                    async with sessions.begin() as db:
-                        db.add(
-                            Segment(
-                                transcription_id=record_id,
-                                **{k: v for k, v in event.items() if k != "type"},
-                            )
-                        )
-                        await db.execute(
-                            update(Transcript)
-                            .where(
-                                Transcript.id == record_id, Transcript.owner_id == owner
-                            )
-                            .values(
-                                original_content=Transcript.original_content
-                                + (" " if sequence > 1 else "")
-                                + event["text"],
-                                duration_ms=event["end_ms"],
-                            )
-                        )
+                    await commit_segment(owner, record_id, sequence, event)
                 else:
                     revision += 1
                     event["revision"] = revision
