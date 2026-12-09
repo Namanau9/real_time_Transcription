@@ -47,13 +47,9 @@ class GeminiProvider:
         return []
 
     async def _connect_session(self, language: str | None) -> None:
-        language_codes = self._map_language(language)
         config = types.LiveConnectConfig(
             response_modalities=["TEXT"],
-            input_audio_transcription=types.AudioTranscriptionConfig(
-                language_codes=language_codes,
-                mode="VERBATIM",
-            ),
+            input_audio_transcription=types.AudioTranscriptionConfig(),
         )
         self._logger.info("Connecting to Gemini Live API")
         self.session = await self.client.aio.live.connect(
@@ -68,14 +64,13 @@ class GeminiProvider:
                 server_content = response.server_content
                 if not server_content:
                     continue
-                if server_content.interim_input_transcription:
-                    interim = server_content.interim_input_transcription
-                    if interim.text:
-                        self._interim_buffer = interim.text
                 if server_content.input_transcription:
-                    final = server_content.input_transcription
-                    if final.text:
-                        self._final_buffer = final.text
+                    tr = server_content.input_transcription
+                    if tr.text:
+                        if getattr(tr, "finished", False):
+                            self._final_buffer = tr.text
+                        else:
+                            self._interim_buffer = tr.text
         except asyncio.CancelledError:
             raise
         except Exception as e:
