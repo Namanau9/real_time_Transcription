@@ -26,3 +26,5 @@ async def ready():
         return JSONResponse({"status": "starting"}, status_code=503)
     return {"status": "ready"}
 
+from app.http import install
+install(app)

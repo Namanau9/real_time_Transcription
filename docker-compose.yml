@@ -8,7 +8,10 @@ services:
       POSTGRES_USER: vox
       POSTGRES_DB: vox
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-    volumes: [database:/var/lib/postgresql/data]
+      RUNTIME_PASSWORD: ${RUNTIME_PASSWORD:?set RUNTIME_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./backend/bootstrap.sql:/docker-entrypoint-initdb.d/10-runtime.sql:ro
     healthcheck:
       test: [CMD-SHELL, pg_isready -U vox -d vox]
       interval: 5s
@@ -38,3 +41,4 @@ services:
 volumes:
   models:
   database:
+
