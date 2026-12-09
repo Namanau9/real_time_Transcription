@@ -16,6 +16,7 @@ export async function api(path: string, method = "GET", body?: unknown) {
     headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
+    credentials: "include",
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
