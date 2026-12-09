@@ -22,7 +22,7 @@ jobs:
           sed -i "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 24)/;s/^RUNTIME_PASSWORD=$/RUNTIME_PASSWORD=$runtime/;s/REPLACE_WITH_RUNTIME_PASSWORD/$runtime/;s/^SESSION_SECRET=$/SESSION_SECRET=$(openssl rand -hex 32)/" .env
       - run: docker compose up --build -d --wait --wait-timeout 600
       - run: docker tag "$(docker compose images -q api)" voxstream-api:ci
-      - run: docker compose exec -T api python -m pytest -q
+      - run: docker compose exec -T api /usr/bin/python3 -m pytest -q
       - run: node evaluation/restart-smoke.mjs
       - name: Exercise the browser through the production frontend
         working-directory: frontend
@@ -39,6 +39,8 @@ jobs:
           image-ref: voxstream-api:ci
           severity: HIGH,CRITICAL
           exit-code: '1'
+      - if: failure()
+        run: docker compose logs --tail=40 api migrate
       - if: always()
         run: docker compose down -v
   supply-chain:

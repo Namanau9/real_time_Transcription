@@ -32,18 +32,18 @@ services:
       retries: 20
   migrate:
     <<: *api
-    command: [alembic, upgrade, head]
+    command: ["-m", alembic, upgrade, head]
     environment:
       DATABASE_URL: postgresql+asyncpg://vox:${POSTGRES_PASSWORD}@db/vox
     depends_on:
       db: {condition: service_healthy}
   api:
     <<: *api
-    volumes: [models:/home/app/.cache]
+    volumes: [models:/model-cache]
     depends_on:
       migrate: {condition: service_completed_successfully}
     healthcheck:
-      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
+      test: [CMD, /usr/bin/python3, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready')"]
       interval: 30s
       timeout: 5s
       retries: 10
