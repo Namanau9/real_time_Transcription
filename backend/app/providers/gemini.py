@@ -52,11 +52,11 @@ class GeminiProvider:
             input_audio_transcription=types.AudioTranscriptionConfig(),
         )
         self._logger.info("Connecting to Gemini Live API")
-        self.session = self.client.aio.live.connect(
+        ctx = self.client.aio.live.connect(
             model=self._model,
             config=config,
         )
-        await self.session.__aenter__()
+        self.session = await ctx.__aenter__()
         self._logger.info("Gemini Live session connected")
 
     async def _receive_loop(self) -> None:
@@ -125,7 +125,7 @@ class GeminiProvider:
         if self._receive_task and not self._receive_task.done():
             self._receive_task.cancel()
         if self.session and self._loop:
-            asyncio.run_coroutine_threadsafe(self.session.__aexit__(None, None, None), self._loop)
+            asyncio.run_coroutine_threadsafe(self.session.close(), self._loop)
         if self._loop:
             self._loop.call_soon_threadsafe(self._loop.stop)
         if self._thread:
